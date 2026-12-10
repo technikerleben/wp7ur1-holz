@@ -7,7 +7,7 @@
 <title>Kompetenzraster · Möbel aus Dachlatten · WP Technik 7</title>
 <style>
 :root{color-scheme:light;--green:#214d3e;--ink:#203f33;--muted:#52645b;--bg:#f7f7f2;--line:#d3ded5;--mint:#e6f3ed;--orange:#fff0de;--focus:#d4853b;
-  --l0:#ecefea;--l1:#fdf0e1;--l2:#e9f2ea;--l3:#d6ebdd;--l4:#bfe0cb;--l1b:#b9772f;--l2b:#6f9a7d;--l3b:#3f7d58;--l4b:#214d3e}
+  --l0:#ecefea;--l1:#fde4d3;--l2:#fff1bf;--l3:#dce8f7;--l4:#d2ecd7;--l1b:#b8521f;--l2b:#8a6400;--l3b:#2f5f96;--l4b:#2c7140}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
 a{color:#145e48;text-underline-offset:3px}
@@ -39,8 +39,15 @@ p{margin:6px 0 12px}
 .lv .pts{font-size:12px;font-weight:800;background:#fff;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .lv .txt{font-size:14.5px;line-height:1.42}
 .lv .plus{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
-.lv[data-l="1"]{background:var(--l1)}.lv[data-l="2"]{background:var(--l2)}.lv[data-l="3"]{background:var(--l3)}.lv[data-l="4"]{background:var(--l4)}
-.lv.reached{box-shadow:inset 0 -5px 0 rgba(33,77,62,.25)}
+.lv[data-l="1"]{background:var(--l1);--c:var(--l1b)}.lv[data-l="2"]{background:var(--l2);--c:var(--l2b)}.lv[data-l="3"]{background:var(--l3);--c:var(--l3b)}.lv[data-l="4"]{background:var(--l4);--c:var(--l4b)}
+.lv{border-top:7px solid var(--c,#ccc)}
+.lv .name{color:var(--c)}
+.lv .pts{background:var(--c);color:#fff}
+.lv[data-l][aria-pressed="true"]{border-color:var(--c);border-top-width:7px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent)}
+.lv[data-l][aria-pressed="true"] .name::after{background:var(--c)}
+.legend{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:700}
+.legend span{padding:5px 12px;border-radius:999px;border-left:7px solid}
+.lv.reached{box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--c,#214d3e) 45%,transparent)}
 .lv[aria-pressed="true"]{border-color:var(--green);box-shadow:0 0 0 3px #a9d7c2}
 .lv[aria-pressed="true"] .name::after{content:"✓ gewählt";font-size:12px;color:#fff;background:var(--green);border-radius:999px;padding:1px 8px;position:absolute;top:-11px;right:10px}
 .lv.dim{opacity:.55}
@@ -105,6 +112,12 @@ footer{grid-column:1;border-top:1px solid var(--line);padding-top:14px;font-size
     <div><b>3 · Ablesen</b><p>Rechts siehst du deine Punkte. Unter jedem Bereich steht, was dir zur nächsten Stufe fehlt.</p></div>
   </section>
 
+  <div class="legend" aria-label="Farben der Stufen">
+    <span style="background:var(--l1);border-color:var(--l1b);color:var(--l1b)">In Ansätzen · 1 P.</span>
+    <span style="background:var(--l2);border-color:var(--l2b);color:#6b4e00">Mindeststandard · 2 P.</span>
+    <span style="background:var(--l3);border-color:var(--l3b);color:var(--l3b)">Regelstandard · 3 P.</span>
+    <span style="background:var(--l4);border-color:var(--l4b);color:var(--l4b)">Leistungsstandard · 4 P.</span>
+  </div>
   <div id="cats"></div>
 
   <aside aria-label="Auswertung">
@@ -270,7 +283,7 @@ function update() {
   $('#grade').hidden = !g;
   if (g) $('#grade').innerHTML = `<small>Note nach dem Notenraster</small>${g.name}`;
   document.querySelectorAll('#scale tr[data-g]').forEach(tr => tr.classList.toggle('on', !!g && GRADES[+tr.dataset.g] === g));
-  const colors = ['#e6ece7', '#d99a55', '#8fb79a', '#4f8f68', '#214d3e'];
+  const colors = ['#e6ece7', '#b8521f', '#c99700', '#2f5f96', '#2c7140'];
   $('#bar').innerHTML = nb ? '' : CATS.map(c => {
     const v = sel[c.id];
     return Number.isInteger(v) && v > 0 ? `<span style="width:${v / 20 * 100}%;background:${colors[v]}"></span>` : '';
