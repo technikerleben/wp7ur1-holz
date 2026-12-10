@@ -60,6 +60,9 @@ aside{position:sticky;top:14px}
 .bar{height:14px;background:#e6ece7;border-radius:999px;overflow:hidden;margin:10px 0 6px;display:flex}
 .bar span{display:block;height:100%;transition:width .3s}
 .marks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.grade{margin:10px 0 0;border-radius:10px;padding:10px 12px;background:var(--green);color:#fff;font-weight:800;font-size:20px;display:flex;flex-direction:column;line-height:1.2}
+.grade small{font-size:13px;font-weight:600;color:#d7ebe0}
+#scale tr.on td{background:#d6ebdd;font-weight:800}
 .state{font-size:14px;border-radius:9px;padding:10px 12px;margin:12px 0}
 .state.wait{background:#f1f3ef}
 .state.nb{background:#fff4d6;color:#5c4400}
@@ -109,6 +112,7 @@ footer{grid-column:1;border-top:1px solid var(--line);padding-top:14px;font-size
       <h2>Deine Simulation</h2>
       <div class="big" id="pts">–<small> / 20</small></div>
       <div class="pct" id="pct">noch keine Auswahl</div>
+      <div class="grade" id="grade" hidden></div>
       <div class="bar" id="bar" aria-hidden="true"></div>
       <div class="marks" aria-hidden="true"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span></div>
       <div class="state wait" id="state" role="status" aria-live="polite">Wähle in jedem Bereich eine Stufe.</div>
@@ -117,20 +121,16 @@ footer{grid-column:1;border-top:1px solid var(--line);padding-top:14px;font-size
         <button class="btn" type="button" id="print">🖨 Drucken oder als PDF sichern</button>
         <button class="btn" type="button" id="reset">Neu anfangen</button>
       </div>
-      <p class="note">Das ist eine Übung zur Selbsteinschätzung, keine Note. Wie Punkte in Noten umgerechnet werden, legt die Fachschaft fest. Deine Auswahl bleibt nur auf diesem Gerät gespeichert.</p>
+      <p class="note">Das ist eine Übung zur Selbsteinschätzung. Die echte Bewertung macht deine Lehrkraft. Deine Auswahl bleibt nur auf diesem Gerät gespeichert.</p>
     </div>
 
     <div class="examples" style="margin-top:16px">
-      <h2 style="font-size:17px">Wenn alle Bereiche gleich sind …</h2>
-      <table>
-        <thead><tr><th>Stufe</th><th>Punkte</th><th>Anteil</th></tr></thead>
-        <tbody>
-          <tr><td>In Ansätzen</td><td>5 × 1 = 5</td><td>25 %</td></tr>
-          <tr><td>Mindeststandard</td><td>5 × 2 = 10</td><td>50 %</td></tr>
-          <tr><td>Regelstandard</td><td>5 × 3 = 15</td><td>75 %</td></tr>
-          <tr><td>Leistungsstandard</td><td>5 × 4 = 20</td><td>100 %</td></tr>
-        </tbody>
+      <h2 style="font-size:17px">Notenraster</h2>
+      <table id="scale">
+        <thead><tr><th>Note</th><th>ab</th><th>Punkte</th></tr></thead>
+        <tbody></tbody>
       </table>
+      <p class="note">Bei 20 Punkten ist ein Punkt 5 %. Deshalb gilt jeweils die erste volle Punktzahl, die die Grenze erreicht.</p>
     </div>
   </aside>
 
@@ -189,6 +189,11 @@ const CATS = [
     lp: 'Arbeitsergebnis nach Funktionalität beurteilen (UK, S. 17 und 22); IF 2: Anforderungen an ein Produkt darstellen (S. 21).' },
 ];
 const KEY = 'wp7_moebel_kompetenzraster_v1';
+const MAX = 20;
+// Notengrenzen in Prozent; Mindestpunktzahl = erste volle Punktzahl, die die Grenze erreicht
+const GRADES = [['sehr gut', 87], ['gut', 73], ['befriedigend', 59], ['ausreichend', 45], ['mangelhaft', 18], ['ungenügend', 0]]
+  .map(([name, pct]) => ({ name, pct, min: Math.ceil(pct / 100 * MAX - 1e-9) }));
+const gradeOf = pts => GRADES.find(g => pts >= g.min);
 // Wert je Kategorie: null = noch offen, 0 = nicht vorhanden, 1–4 = Stufe, 'nb' = nicht beurteilbar
 let sel = {};
 try { sel = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { sel = {}; }
@@ -220,6 +225,13 @@ function renderCats() {
       <p class="next" id="n-${c.id}"></p>
       <details class="lp"><summary>Für Lehrkräfte: Lehrplanbezug</summary>${esc(c.lp)}</details>
     </section>`).join('');
+}
+
+function renderScale() {
+  $('#scale tbody').innerHTML = GRADES.map((g, i) => {
+    const max = i ? GRADES[i - 1].min - 1 : MAX;
+    return `<tr data-g="${i}"><td>${g.name}</td><td>${g.pct ? g.pct + ' %' : '–'}</td><td>${g.min === max ? g.min : g.min + '–' + max}</td></tr>`;
+  }).join('');
 }
 
 function update() {
@@ -254,6 +266,10 @@ function update() {
     $('#pts').innerHTML = `${pts}<small> / 20</small>`; $('#pct').textContent = `${Math.round(pts / 20 * 100)} %`;
     st.className = 'state ok'; st.textContent = 'Alle Bereiche sind eingeschätzt.';
   }
+  const done = !nb && !open, g = done ? gradeOf(pts) : null;
+  $('#grade').hidden = !g;
+  if (g) $('#grade').innerHTML = `<small>Note nach dem Notenraster</small>${g.name}`;
+  document.querySelectorAll('#scale tr[data-g]').forEach(tr => tr.classList.toggle('on', !!g && GRADES[+tr.dataset.g] === g));
   const colors = ['#e6ece7', '#d99a55', '#8fb79a', '#4f8f68', '#214d3e'];
   $('#bar').innerHTML = nb ? '' : CATS.map(c => {
     const v = sel[c.id];
@@ -281,6 +297,7 @@ $('#reset').addEventListener('click', () => {
 $('#print').addEventListener('click', () => window.print());
 
 renderCats();
+renderScale();
 update();
 </script>
 </body>
